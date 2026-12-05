@@ -18,15 +18,44 @@ A research dashboard that ranks every S&P 500 stock on **Value, Quality, Growth 
 
 ## Run it
 
+**You need:** Python 3.10 or newer ([python.org](https://www.python.org/downloads/)) and Git. On Windows, tick "Add Python to PATH" when installing.
+
+**1. Download the project**
+```bash
+git clone https://github.com/michaelqle467/tradingProject.git
+cd tradingProject
+```
+
+**2. (Optional) Add Alpaca keys** for reliable price data. See *Setup for Alpaca* above. Without keys it uses Yahoo.
+
+**3. Start it.** The first run creates a `.venv` folder and installs the dependencies automatically.
+
 Windows (PowerShell):
 ```powershell
-.\run.ps1
+powershell -ExecutionPolicy Bypass -File .\run.ps1
 ```
+(Plain `.\run.ps1` also works if your PC allows local scripts. The command above avoids the "running scripts is disabled" error.)
+
 macOS / Linux:
 ```bash
 bash run.sh
 ```
-Then open http://127.0.0.1:5000. The first load downloads prices and fundamentals for ~503 stocks, which takes about a minute. After that everything is Every server start re-downloads the latest prices, and SEC filings at most every 12 hours. The page shows the old results until the new ones are ready. Use **Refresh data** to update while it's running.
+
+**4. Open http://127.0.0.1:5000** in your browser. Leave the terminal window open; closing it stops the app. Press `Ctrl+C` to stop it.
+
+**What to expect on the first run:**
+- **Screener:** about 1–2 minutes to download prices and SEC filings for ~503 stocks.
+- **Politician trades:** about 5 minutes to read ~1,000 House filings. The tab shows progress, and later runs only fetch new filings.
+
+**After that:** every start re-downloads the latest prices in the background (SEC filings at most every 12 hours), and the page shows the previous results until the new ones are ready. Use **Refresh data** to update while it's running.
+
+**Manual setup** (if you'd rather not use the scripts):
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows   (macOS/Linux: source .venv/bin/activate)
+pip install -r backend/requirements.txt
+python backend/app.py
+```
 
 ## Command-line tools
 ```bash
