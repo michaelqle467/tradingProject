@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>S&amp;P 500 Value + Trend</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>S&amp;P 500 Value + Trend</h1>
+    <p class="sub">Find undervalued, high-quality stocks, then buy them when the trend says so. <span id="asof"></span></p>
+  </div>
+  <button id="refresh">Refresh data</button>
+</header>
+
+<section id="regime" class="regime">Loading market regime…</section>
+
+<nav class="tabs">
+  <button data-tab="screen" class="active">Screener</button>
+  <button data-tab="congress">Politician trades</button>
+  <button data-tab="backtest">Backtest (SPY / QQQ)</button>
+  <button data-tab="rules">Guide &amp; rules</button>
+</nav>
+
+<main>
+  <section id="tab-screen">
+    <div id="cards" class="cards"></div>
+    <div class="filters">
+      <input id="q" placeholder="Search ticker or name" />
+      <select id="sector"><option value="">All sectors</option></select>
+      <select id="action">
+        <option value="">All actions</option>
+        <option value="BUY">BUY</option>
+        <option value="STARTER">STARTER</option>
+        <option value="WATCHLIST">WATCHLIST</option>
+        <option value="any">Any candidate</option>
+      </select>
+      <label><input type="checkbox" id="uv" /> Undervalued only</label>
+      <span id="count"></span>
+    </div>
+    <div class="split">
+      <div class="tablewrap">
+        <table id="tbl">
+          <thead><tr>
+            <th data-k="rank">#</th><th data-k="symbol">Ticker</th><th data-k="sector">Sector</th>
+            <th data-k="composite">Score</th><th data-k="value">Value</th><th data-k="quality">Quality</th>
+            <th data-k="growth">Growth</th><th data-k="momentum">Mom.</th><th data-k="pe">P/E</th>
+            <th data-k="fcf_yield">FCF yld</th><th data-k="rsi14">RSI</th><th data-k="signal">Signal</th><th data-k="action">Action</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <aside id="detail"><p class="muted">Click a stock to see its chart, indicators and why it scored the way it did.</p></aside>
+    </div>
+  </section>
+
+  <section id="tab-backtest" hidden><div id="bt">Running backtest…</div></section>
+
+  <section id="tab-congress" hidden>
+    <div id="cg-status" class="note"></div>
+    <h2 class="h2">Most profitable traders in Congress <span class="muted" id="cg-cov"></span></h2>
+    <p class="note">Estimated profit on each member's disclosed stock purchases. Each buy is valued at the midpoint of its disclosed dollar range, bought at the close on the trade date, and held until that member's next disclosed sale of the stock (or today if not sold). Members need at least 3 priced buys to be ranked. Click a name to see their trades.</p>
+    <div class="tablewrap short"><table id="cg-board"><thead><tr>
+      <th>#</th><th>Member</th><th>Party</th><th>District</th><th>Est. profit</th><th>Return</th><th>vs SPY</th>
+      <th>Beat SPY</th><th>Buys</th><th>Est. bought</th><th>Best picks</th><th>Last filing</th>
+    </tr></thead><tbody></tbody></table></div>
+
+    <h2 class="h2">Latest disclosed buys &amp; sells</h2>
+    <div class="filters">
+      <input id="cg-q" placeholder="Member or ticker" />
+      <select id="cg-type"><option value="">Buys &amp; sells</option><option value="Buy">Buys</option><option value="Sell">Sells</option></select>
+      <select id="cg-party"><option value="">All parties</option><option value="D">Democrats</option><option value="R">Republicans</option></select>
+      <label><input type="checkbox" id="cg-sp" /> S&amp;P 500 stocks only</label>
+      <label><input type="checkbox" id="cg-big" /> $50k+ only</label>
+      <span id="cg-count"></span>
+    </div>
+    <div class="tablewrap"><table id="cg-recent"><thead><tr>
+      <th>Disclosed</th><th>Traded</th><th>Lag</th><th>Member</th><th>Type</th><th>Ticker</th><th>Asset</th>
+      <th>Owner</th><th>Amount</th><th>Since trade</th><th>Filing</th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="note">Source: official U.S. House Clerk Periodic Transaction Reports, which members must file within 45 days of a trade (STOCK Act).
+      Disclosed amounts are ranges, so profit figures are estimates. Scanned paper filings can't be read and are skipped. Senate trades aren't included yet.
+      By law (5 U.S.C. §13107), this data may not be used for commercial purposes, credit ratings, or fundraising.</p>
+  </section>
+
+  <section id="tab-rules" hidden>
+    <div class="rules" id="guide">
+      <nav class="toc">
+        <a href="#g-start">How to use this</a> · <a href="#g-banner">Market banner</a> · <a href="#g-ind">Indicators</a> ·
+        <a href="#g-fund">Valuation &amp; quality metrics</a> · <a href="#g-scores">Scores</a> · <a href="#g-signals">Signals</a> ·
+        <a href="#g-actions">Actions, sizing &amp; exits</a> · <a href="#g-bt">Backtest terms</a> · <a href="#g-cg">Politician trades</a> · <a href="#g-limits">Limits</a>
+      </nav>
+
+      <h2 id="g-start">How to use this dashboard, in four steps</h2>
+      <ol>
+        <li><b>Check the market banner.</b> It tells you whether the overall market is healthy enough to buy at all, and how much.</li>
+        <li><b>Find good companies at fair prices.</b> The <b>Score</b> (0–100) ranks every S&amp;P 500 company on how cheap it is, how good the business is, whether it's growing, and whether investors are starting to agree. <span class="uvtag">Green Value</span> means <i>undervalued</i>.</li>
+        <li><b>Wait for good timing.</b> The <b>Signal</b> column uses price indicators (moving averages, RSI, MACD) to say whether <i>now</i> is a sensible moment to buy.</li>
+        <li><b>Act on the Action column.</b> <b>BUY</b>, <b>STARTER</b> or <b>WATCHLIST</b> combine all of the above. Every stock has a <b>risk line</b>: the price at which you admit you were wrong and sell.</li>
+      </ol>
+
+      <h2 id="g-banner">The market banner</h2>
+      <p>Most stocks rise and fall with the overall market, so the strategy checks the market first. It watches two funds:
+        <b>SPY</b> (tracks the S&amp;P 500, the 500 largest US companies) and <b>QQQ</b> (tracks the Nasdaq-100, mostly large tech companies).</p>
+      <table class="gt"><tr><th>State</th><th>What it means</th><th>What to do</th></tr>
+        <tr><td><b class="up">RISK-ON</b></td><td>Both SPY and QQQ are in a <b>golden cross</b>: their 50-day average price is above their 200-day average. The long-term trend is up.</td><td>Buy on BUY signals at full size. STARTER positions allowed.</td></tr>
+        <tr><td><b class="warn">CAUTION</b></td><td>Only one of the two is in a golden cross. The market is split.</td><td>Buy at half size. Favour high-Quality companies.</td></tr>
+        <tr><td><b class="down">RISK-OFF</b></td><td>Both are in a <b>death cross</b> (50-day average below the 200-day). Historically, most big crashes happened in this state.</td><td>No new stock buys. Park new cash in Treasury bills. Keep existing positions until their own risk line is hit.</td></tr>
+      </table>
+      <div class="callout">
+        <p><b>"SPY and QQQ both in a golden cross (50-day SMA &gt; 200-day SMA). Deploy new money on BUY signals at full size. Warning: price has slipped below a 200-day SMA, which is often an early sign of a death cross."</b></p>
+        <p>In plain English: <i>the market's long-term trend is still up, so the rules still allow buying. But prices have recently dropped below their 200-day average.</i> The 50-day average follows the price down with a delay. If the price stays below the 200-day line for a few more weeks, the 50-day average will cross below it too. That's a death cross, and the banner would switch to CAUTION or RISK-OFF. Be more selective until the price recovers above the 200-day line. Using half size, even though the rules allow full size, is reasonable.</p>
+        <p>The numbers under the banner show each fund's price, whether it's in a golden or death cross, how far the price is from its 200-day average (e.g. −4.4% means 4.4% below), and its RSI.</p>
+      </div>
+      <p><b>Why this rule?</b> Tested on SPY and QQQ from 1999 to 2026 (see the Backtest tab), owning only during golden crosses returned <i>more</i> than buying and holding (13.4% vs 10.3% a year on QQQ). It also cut the worst loss roughly in half: −37% instead of −83% on QQQ.</p>
+
+      <h2 id="g-ind">The price indicators</h2>
+      <p>These are lines calculated from past prices and drawn on the charts. On their own they say nothing about whether a <i>company</i> is good. They describe the <i>trend</i> and the <i>mood</i> of buyers and sellers. The strategy uses them for timing only.</p>
+
+      <h3>Moving average (SMA and EMA)</h3>
+      <p>A moving average is the average closing price over the last N trading days, recalculated every day. It smooths out daily noise so you can see the direction of the trend. When the price is above a rising average, buyers are in control.</p>
+      <ul>
+        <li><b>SMA (simple moving average):</b> every day counts equally. <b>SMA 50</b> (blue line on the charts) is the average of the last 50 trading days, about 2½ months. It shows the medium-term trend and is where strong stocks often find buyers on dips. <b>SMA 200</b> (orange line) covers about 10 months. It shows the long-term trend and is the line most professional investors watch.</li>
+        <li><b>EMA (exponential moving average):</b> recent days count more, so it reacts faster. <b>EMA 21</b> (dotted grey line) covers about one month and shows the short-term trend. The strategy draws it on the chart but makes its decisions with the SMAs, because faster lines give more false signals.</li>
+      </ul>
+
+      <h3>Golden cross and death cross</h3>
+      <p>A <b>golden cross</b> is when the 50-day SMA rises above the 200-day SMA: the medium-term trend has turned up and agrees with the long-term one. A <b>death cross</b> is the opposite. These signals are slow by design. They miss the first part of a move, but they rarely flip back and forth, and they kept investors out of the worst parts of the 2000–02 and 2008 crashes.</p>
+
+      <h3>RSI(14): Relative Strength Index</h3>
+      <p>RSI compares the size of up days to down days over the last 14 trading days and turns the result into a number from 0 to 100.</p>
+      <ul>
+        <li><b>70 or above = "overbought":</b> the stock has risen fast and is due a breather. The strategy calls this <b>EXTENDED</b> and says don't chase it.</li>
+        <li><b>30 or below = "oversold":</b> it has fallen fast. In a downtrend this can last a long time, so oversold alone is <i>not</i> a buy signal.</li>
+        <li><b>How this strategy uses it:</b> in an <i>uptrend</i>, RSI rarely drops to 30, so an RSI of <b>45 or lower</b> marks a normal pullback, a dip in a healthy stock. The RSI chart below each price chart shows dashed lines at 70 and 45.</li>
+      </ul>
+
+      <h3>MACD: Moving Average Convergence Divergence</h3>
+      <p>MACD measures momentum, meaning whether the trend is speeding up or slowing down. It has three parts (the bottom chart for each stock):</p>
+      <ul>
+        <li><b>MACD line (blue):</b> 12-day EMA minus 26-day EMA. Above zero means the short-term trend is stronger than the medium-term one.</li>
+        <li><b>Signal line (orange):</b> a 9-day EMA of the MACD line, a smoothed version of it.</li>
+        <li><b>Histogram (green/red bars):</b> MACD minus signal. Green bars getting taller means upward momentum is building. Red bars getting shorter means selling is losing steam.</li>
+        <li><b>How this strategy uses it:</b> only as a confirmation. After a pullback, it waits until the histogram is <b>higher than the day before</b>, a sign the dip is turning back up. Tested alone as a buy/sell rule, MACD performed poorly (about 3% a year on SPY), so it never decides anything on its own.</li>
+      </ul>
+
+      <h3>ATR(14) and the risk line</h3>
+      <p><b>ATR (Average True Range)</b> is how much the stock typically moves in a day, in dollars, averaged over 14 days. A $100 stock with an ATR of $3 normally swings about 3% a day. The <b>risk line</b> shown for each stock is the lower of the 200-day SMA and (price − 3×ATR). It sits far enough below the price to ignore normal noise. If the stock <i>closes</i> below it, the trend has probably broken, so the plan says sell.</p>
+
+      <h2 id="g-fund">Valuation &amp; quality metrics</h2>
+      <p>All company numbers come from the company's own filings with the SEC (quarterly 10-Q and annual 10-K). They use the <b>trailing twelve months (TTM)</b>, the most recent four quarters added together, so seasonal swings cancel out.</p>
+      <table class="gt"><tr><th>Metric</th><th>What it is</th><th>How to read it</th></tr>
+        <tr><td><b>P/E</b> (price / earnings)</td><td>Market value ÷ last 12 months of profit. How many years of current profit you're paying for.</td><td>Lower is cheaper. The S&amp;P 500 average is usually 15–25. Blank means the company lost money. A very low P/E can mean a one-off gain or a business in trouble.</td></tr>
+        <tr><td><b>Earnings yield</b></td><td>The P/E flipped: profit ÷ market value.</td><td>Higher is cheaper. A 5% yield means P/E 20. Comparable with bond yields.</td></tr>
+        <tr><td><b>FCF yield</b> (free-cash-flow yield)</td><td>(Cash from operations − spending on equipment and buildings) ÷ market value. The cash the business actually produces.</td><td>Higher is cheaper. Harder to manipulate than profit. Negative means the company is burning cash, often because it is investing heavily.</td></tr>
+        <tr><td><b>EBITDA / EV</b></td><td>Operating profit before depreciation ÷ (market value + debt − cash).</td><td>Higher is cheaper. Includes debt, so a company that looks cheap only because it is heavily indebted doesn't fool it.</td></tr>
+        <tr><td><b>Book yield</b></td><td>Shareholders' equity ÷ market value (inverse of price-to-book).</td><td>Used instead of FCF and EBITDA for banks, insurers and REITs, whose cash flows don't work like other companies'.</td></tr>
+        <tr><td><b>ROE</b> (return on equity)</td><td>Profit ÷ shareholders' equity.</td><td>How much profit the business makes on owners' money. Above 15% is good. Blank if equity is negative (common after big buybacks).</td></tr>
+        <tr><td><b>ROA</b> (return on assets)</td><td>Profit ÷ total assets.</td><td>Like ROE, but can't be boosted with debt.</td></tr>
+        <tr><td><b>Operating margin</b></td><td>Operating profit ÷ revenue.</td><td>Cents of profit per dollar of sales. High margins usually mean pricing power.</td></tr>
+        <tr><td><b>Debt / Equity</b></td><td>Total debt ÷ shareholders' equity.</td><td>Lower is safer. 1.0× means as much debt as equity.</td></tr>
+        <tr><td><b>Revenue / EPS growth</b></td><td>Last 12 months vs the 12 months before.</td><td>Is the business getting bigger and more profitable?</td></tr>
+        <tr><td><b>12-1m return</b></td><td>Share-price change from 12 months ago to 1 month ago.</td><td>"Momentum". The most recent month is skipped because very short-term moves tend to reverse.</td></tr>
+      </table>
+
+      <h2 id="g-scores">The scores (0–100)</h2>
+      <p>Each score is a <b>percentile rank</b>: 80 means the stock beats 80% of its peers on that measure. Value, Quality and Growth compare a company only with others in the <b>same sector</b>. Banks are compared with banks and software with software, so the screen doesn't just pick whole cheap sectors.</p>
+      <ul>
+        <li><b>Value (35% of Score):</b> 35% earnings yield, 35% FCF yield, 30% EBITDA/EV. <i>Am I paying a fair price?</i></li>
+        <li><b>Quality (30%):</b> 35% ROE, 25% operating margin, 20% ROA, 20% low debt. <i>Is this a business worth owning for years?</i></li>
+        <li><b>Growth (15%):</b> half revenue growth, half earnings growth. <i>Is it getting bigger?</i></li>
+        <li><b>Momentum (20%):</b> 12-1 month return, ranked across all 500 stocks. <i>Is the market starting to agree?</i></li>
+        <li><b>Score:</b> the weighted mix of the four. <b>70+</b> makes a stock a <i>candidate</i>.</li>
+        <li><b>Undervalued</b> (green Value number): Value ≥ 70 <b>and</b> Quality ≥ 50. That means cheap <i>and</i> at least an average business. The quality floor screens out "value traps": stocks that are cheap because the business is failing.</li>
+      </ul>
+
+      <h2 id="g-signals">Signals (timing)</h2>
+      <p>An <b>uptrend</b> means the price is above the 200-day SMA <i>and</i> the 50-day SMA is above the 200-day (a golden cross for that stock). A <b>pullback</b> means RSI(14) ≤ 45, or the price within 2% of the 50-day SMA.</p>
+      <table class="gt"><tr><th>Signal</th><th>Rule</th><th>Meaning</th></tr>
+        <tr><td class="up"><b>BUY ZONE</b></td><td>Uptrend + pullback + MACD histogram rising</td><td>The ideal entry: a healthy stock dipped and the dip is turning up.</td></tr>
+        <tr><td><b>PULLBACK</b></td><td>Uptrend + pullback, MACD still falling</td><td>Almost there. Wait for the turn.</td></tr>
+        <tr><td><b>UPTREND</b></td><td>Uptrend, no pullback</td><td>Healthy. A small starter position is fine; add on a dip.</td></tr>
+        <tr><td class="warn"><b>EXTENDED</b></td><td>RSI ≥ 70, or 15%+ above the 50-day</td><td>Ran up too fast. Don't chase.</td></tr>
+        <tr><td><b>BASING</b></td><td>Not in a downtrend, above the 50-day, MACD above signal</td><td>A downtrend repairing. Often where cheap stocks turn around.</td></tr>
+        <tr><td class="down"><b>DOWNTREND</b></td><td>Price and 50-day both below the 200-day</td><td>Cheap stocks can keep getting cheaper. Wait.</td></tr>
+        <tr><td><b>NEUTRAL</b></td><td>None of the above</td><td>No clear trend.</td></tr>
+      </table>
+
+      <h2 id="g-actions">Actions, position sizing &amp; exits</h2>
+      <table class="gt"><tr><th>Action</th><th>When</th><th>How much</th></tr>
+        <tr><td><span class="pill p-BUY">BUY</span></td><td>Candidate + BUY ZONE + market not RISK-OFF</td><td>A full position (half in CAUTION)</td></tr>
+        <tr><td><span class="pill p-STARTER">STARTER</span></td><td>Candidate + UPTREND or BASING + RISK-ON</td><td>⅓ of a position. Add the rest at the next BUY ZONE.</td></tr>
+        <tr><td><span class="pill p-WATCHLIST">WATCHLIST</span></td><td>Candidate, but timing or market is wrong</td><td>Nothing yet. Check back weekly.</td></tr>
+      </table>
+      <ul>
+        <li><b>Position size:</b> hold 15–25 stocks, at most 5% of the portfolio in one stock and 25% in one sector. Size each position so that hitting its risk line would cost no more than 1% of the whole portfolio.</li>
+        <li><b>Sell when:</b> (1) the stock <i>closes</i> below its risk line, or (2) at the monthly review its Score has fallen below 50. Trim any position that grows above 8% back to 5%.</li>
+        <li><b>Never</b> add to a stock in DOWNTREND, however good its score.</li>
+        <li><b>Routine:</b> check the banner daily, the BUY list weekly, refresh and review monthly, and read each holding's quarterly report.</li>
+      </ul>
+
+      <h2 id="g-bt">Backtest terms</h2>
+      <ul>
+        <li><b>CAGR:</b> compound annual growth rate, the average yearly return.</li>
+        <li><b>Max drawdown:</b> the worst fall from a peak to a low. −55% means $100 became $45 at the worst point.</li>
+        <li><b>Sharpe ratio:</b> return above cash per unit of risk. Higher is better. Above 0.5 over decades is good.</li>
+        <li><b>Volatility:</b> how much returns swing year to year.</li>
+        <li><b>Time invested:</b> share of days the strategy held stocks rather than T-bills.</li>
+      </ul>
+
+      <h2 id="g-cg">Politician trades</h2>
+      <p>Under the STOCK Act (2012), members of Congress must publicly report stock trades by themselves, their spouse or dependent children within 45 days. This page reads the official House reports.</p>
+      <ul>
+        <li><b>Est. profit:</b> members report dollar <i>ranges</i> (e.g. $15,001–$50,000), not exact amounts. Each purchase is counted at the middle of its range, bought at that day's closing price, and held until the member reports selling that stock (or until today). Treat it as an estimate.</li>
+        <li><b>Return / vs SPY:</b> the dollar-weighted return on their purchases, and how much better or worse that was than putting the same money in SPY on the same days.</li>
+        <li><b>Beat SPY:</b> share of their purchases that outperformed SPY.</li>
+        <li><b>Lag:</b> days between the trade and the public filing. You only see a trade <i>after</i> this delay. Copying a trade means buying later, at a different price.</li>
+        <li><b>Owner:</b> Self, Spouse, Joint or Dependent. Many large trades are made by spouses or by advisers managing the account.</li>
+      </ul>
+
+      <h2 id="g-limits">Limits (please read)</h2>
+      <ul>
+        <li>This is a research tool, <b>not financial advice</b>. Past results don't guarantee future ones.</li>
+        <li>The stock-picking score hasn't been backtested yet. Its design rests on decades of published research, not on a test of this exact code.</li>
+        <li>SEC data lags for some companies. Those are tagged <span class="stale">old filing</span>. Always read the latest quarterly report before buying.</li>
+        <li>For most people, the honest benchmark is simply owning SPY. Consider running this alongside a core index fund, not instead of one.</li>
+      </ul>
+    </div>
+  </section>
+  <p id="sources" class="note"></p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

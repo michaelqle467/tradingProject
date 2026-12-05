@@ -1,48 +1,60 @@
-# tradingProject (fresh scaffold)
+# S&P 500 Value + Trend
 
-This repository contains a minimal Flask-based trading demo that fetches OHLCV data with `yfinance`, applies a simple EMA-crossover trading signal, and visualizes results with Plotly.
+A research dashboard that ranks every S&P 500 stock on **Value, Quality, Growth and Momentum** to find undervalued companies with long-term potential. It then uses **SMA, EMA, RSI and MACD** to decide *when* to buy them, and a **SPY/QQQ golden-cross regime filter** to decide *how much*.
 
-This reset provides a clean, runnable scaffold for Windows development.
+**Read [PLAN.md](PLAN.md) for the full strategy, the reasoning behind it, and the backtest results.**
 
-Quick start (PowerShell)
+## Data sources
+| Data | Source | Key needed |
+|---|---|---|
+| Daily prices | [Alpaca Market Data](https://alpaca.markets) (official consolidated feed) | Free account, no funding needed |
+| Company financials | SEC EDGAR XBRL filings (10-K / 10-Q) | No |
+| S&P 500 members and SEC CIKs | Wikipedia | No |
+| 1999+ SPY/QQQ history for the backtest | Yahoo Finance | No |
+| Congressional trades | U.S. House Clerk Periodic Transaction Reports (official PDFs) | No |
+| Party affiliation | unitedstates/congress-legislators (public domain) | No |
 
-1. From the repository root (where `app.py` is):
+**Setup for Alpaca:** sign up at alpaca.markets and generate paper-trading API keys (they include market data). Copy `config.example.json` to `config.local.json` and paste the keys in. That file is git-ignored. Until keys are added, prices fall back to Yahoo.
 
-```powershell
-python -m venv .venv
-# If activation is blocked, allow scripts for current user (one-time):
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
-.\.venv\Scripts\Activate.ps1
+## Run it
 
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-
-# Run the development server
-python app.py
-```
-
-2. Alternative: use the provided PowerShell launcher `run.ps1` (after creating the venv once):
-
+Windows (PowerShell):
 ```powershell
 .\run.ps1
 ```
+macOS / Linux:
+```bash
+bash run.sh
+```
+Then open http://127.0.0.1:5000. The first load downloads prices and fundamentals for ~503 stocks, which takes about a minute. After that everything is Every server start re-downloads the latest prices, and SEC filings at most every 12 hours. The page shows the old results until the new ones are ready. Use **Refresh data** to update while it's running.
 
-3. Production-like server on Windows (optional):
-
-```powershell
-pip install waitress
-waitress-serve --listen=*:8000 app:app
+## Command-line tools
+```bash
+python backend/screener.py [--force]   # build the screen, print the top 30
+python backend/backtest.py             # SPY/QQQ timing backtests since 1999
+python backend/congress.py             # politician trade leaderboard
 ```
 
-Notes
-- `gunicorn` is not supported on native Windows; `waitress` is recommended for local Windows hosting.
-- The demo is educational only and not financial advice.
+## Layout
+| File | What it does |
+|---|---|
+| `backend/data.py` | S&P 500 constituents, Alpaca prices (Yahoo fallback), disk cache |
+| `backend/edgar.py` | SEC EDGAR filings → TTM revenue, earnings, cash flow, debt, equity |
+| `backend/config.py` | Reads keys from `config.local.json` or environment variables |
+| `backend/indicators.py` | SMA, EMA, RSI, MACD, ATR |
+| `backend/strategy.py` | The four layers: regime → score → timing signal → action |
+| `backend/screener.py` | Runs the strategy across the whole index and writes `data/screener.json` |
+| `backend/backtest.py` | Next-day-execution backtests of the timing rules on SPY and QQQ |
+| `backend/congress.py` | Downloads and parses House STOCK Act trade reports; estimates each member's profit |
+| `backend/app.py` | Flask API and static file server |
+| `frontend/` | Dashboard: regime banner, sortable screener, stock charts, backtest and rules tabs |
+| `_legacy/` | The previous intraday RSI/EMA demo, kept for reference |
 
-Files of interest
-- `app.py` — Flask application
-- `trading/strategy.py` — simple EMA crossover signal generator
-- `templates/index.html` and `templates/results.html` — UI
-- `requirements.txt` — Python dependencies
-- `run.ps1` / `run.bat` — convenience start scripts
+## Politician trades tab
+- **Top 20 leaderboard:** the most profitable House members, ranked by estimated profit on their disclosed purchases.
+- **Latest disclosures:** the most recent buys and sells, filterable by member, party, S&P 500 stocks only, or $50k+ trades.
 
-If you want a different stack or extra features (backtesting, DB, Docker), tell me which direction and I'll scaffold that next.
+Members disclose dollar ranges, so profit is an estimate (method in the Guide tab). Senate trades aren't included. The Senate's site requires accepting a usage agreement first. By law, this disclosure data may not be used for commercial purposes, credit ratings or fundraising.
+
+## Disclaimer
+This is a research tool, not financial advice. SEC data lags for some filers (marked *old filing*), and the fundamental ranking isn't backtested yet (see PLAN.md §7).
